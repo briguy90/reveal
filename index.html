@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Secret Santa</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f2a1d;color:#f6efdc;font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;text-align:center;padding:24px}
+.card{width:100%;max-width:420px;border:1px solid #c9b98a;border-radius:4px;padding:44px 28px;outline:1px solid #c9b98a;outline-offset:6px}
+.star{font-size:28px;color:#c9b98a;margin-bottom:8px}
+h1{font-weight:500;font-size:44px;margin:0 0 8px;letter-spacing:.5px}
+p{margin:0}
+.sub{font-size:22px;font-style:italic;opacity:.85;margin-bottom:32px}
+button{font-family:inherit;font-size:22px;background:#f6efdc;color:#0f2a1d;border:0;border-radius:999px;padding:14px 34px;cursor:pointer;letter-spacing:.5px}
+button:disabled{opacity:.6}
+.lbl{font-size:20px;font-style:italic;opacity:.85;margin-bottom:10px}
+.name{font-size:50px;font-weight:600;line-height:1.1;margin-bottom:22px}
+.hush{font-size:18px;opacity:.7;letter-spacing:1px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="star">&#10022;</div>
+  <h1 id="title">&nbsp;</h1>
+  <div id="pre" class="hide">
+    <p class="sub">Your Secret Santa is waiting.</p>
+    <button id="btn" type="button">Reveal my person</button>
+  </div>
+  <div id="res" class="hide">
+    <p class="lbl">You are giving a gift to</p>
+    <p class="name" id="who"></p>
+    <p class="hush">Shh &mdash; keep it secret</p>
+  </div>
+  <p class="sub hide" id="msg" style="margin-bottom:0"></p>
+</div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbzlBP4GOWHCMLK0IxQHZWEi1wN5EQX67oJywuOHK_4NKk5AaZU7z4q4HBsuDkMYOe8s/exec';
+var id = new URLSearchParams(location.search).get('id') || '';
+function $(x){return document.getElementById(x);}
+function show(x){$(x).classList.remove('hide');}
+function hide(x){$(x).classList.add('hide');}
+function call(kind){
+  return fetch(API + '?api=' + kind + '&id=' + encodeURIComponent(id)).then(function(r){return r.json();});
+}
+function bad(){
+  $('title').textContent = 'Hmm\u2026';
+  $('title').style.fontSize = '32px';
+  $('msg').innerHTML = 'That link doesn\u2019t look right.<br>Please ask Brian for your link.';
+  show('msg');
+}
+function retry(){
+  $('title').textContent = 'Hmm\u2026';
+  $('title').style.fontSize = '32px';
+  $('msg').innerHTML = 'Couldn\u2019t load just now.<br>Please check your connection and reload.';
+  show('msg');
+}
+if (!/^[0-9a-f]{28}$/.test(id)) {
+  bad();
+} else {
+  call('name').then(function(j){
+    if (!j || !j.ok) { bad(); return; }
+    $('title').textContent = 'Hi ' + j.name + '!';
+    show('pre');
+  }).catch(retry);
+}
+$('btn').addEventListener('click', function(){
+  var b = $('btn'); b.disabled = true; b.textContent = 'Opening...';
+  call('match').then(function(j){
+    if (!j || !j.ok) { b.disabled = false; b.textContent = 'Try again'; return; }
+    $('who').textContent = j.match;
+    hide('pre'); show('res');
+  }).catch(function(){ b.disabled = false; b.textContent = 'Try again'; });
+});
+</script>
+</body>
+</html>
